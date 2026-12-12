@@ -1,5 +1,5 @@
 import type { Post } from 'content-collections';
-import { SITE_DESCRIPTION, SITE_NAME } from './site';
+import { SITE_DESCRIPTION } from './site';
 
 export type ShareCard = {
   kind: 'site' | 'post' | 'group';
@@ -14,8 +14,15 @@ type CardPost = Pick<Post, 'slug' | 'title' | 'spoiler' | 'date' | 'group'>;
 export const SITE_CARD: ShareCard = {
   kind: 'site',
   slug: 'site',
-  title: SITE_NAME,
+  title: 'Shaked Hagag',
   description: SITE_DESCRIPTION,
+};
+
+export const NOTES_CARD: ShareCard = {
+  kind: 'site',
+  slug: 'notes',
+  title: 'Notes',
+  description: 'Every note, newest first.',
 };
 
 function formatGroupName(group: string) {
@@ -49,6 +56,7 @@ export function allShareCards(posts: Array<CardPost>): Array<ShareCard> {
   );
   return [
     SITE_CARD,
+    NOTES_CARD,
     ...posts.filter(post => !groups.has(post.slug)).map(postCard),
     ...[...groups].map(group => groupCard(group, posts)),
   ];
