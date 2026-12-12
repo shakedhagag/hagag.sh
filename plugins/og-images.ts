@@ -20,8 +20,6 @@ const DARK_THEME = {
   accent: 'hsl(280, 100%, 85%)',
 };
 
-// The site's own Latin subset (scripts/subset-fonts.ts) covers the card's
-// weights and characters.
 const FONT_FILES = {
   Allo: new URL('../src/assets/fonts/allo-latin.woff2', import.meta.url),
 };

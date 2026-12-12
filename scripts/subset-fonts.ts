@@ -1,18 +1,13 @@
-// Regenerates the Allo web fonts in src/assets/fonts from the allo-font
-// package: Latin only, weights 400-800, optical size pinned to body text.
-// The full variable file is 385 KB; the subset is about 62 KB.
-// Run with `pnpm fonts` after upgrading allo-font.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
 
 const SOURCE = fileURLToPath(
-  new URL('../node_modules/allo-font/fonts/webfonts/', import.meta.url)
+  new URL('./', import.meta.resolve('allo-font/fonts/webfonts/AlloVariable.woff2'))
 );
 const OUT = fileURLToPath(new URL('../src/assets/fonts/', import.meta.url));
 
-// Fontsource's Latin range, plus the arrows the site's links use.
-const UNICODE_RANGE = [
+const FONTSOURCE_LATIN = [
   [0x0000, 0x00ff],
   [0x0131],
   [0x0152, 0x0153],
@@ -26,16 +21,15 @@ const UNICODE_RANGE = [
   [0x2000, 0x206f],
   [0x20ac],
   [0x2122],
-  [0x2190, 0x2193],
   [0x2212],
   [0x2215],
   [0xfeff],
   [0xfffd],
 ];
+const LINK_ARROWS = [0x2190, 0x2193];
+const UNICODE_RANGE = [...FONTSOURCE_LATIN, LINK_ARROWS];
 
-// Body text is 18px. Pinning the optical-size axis there drops its deltas,
-// which are half the file; headings use the same cut.
-const OPTICAL_SIZE = 18;
+const BODY_FONT_SIZE_PX = 18;
 const WEIGHTS = { min: 400, max: 800 };
 
 const ITALICS = [
@@ -84,7 +78,7 @@ function fontFace(file: string, weight: string, style: string) {
 }
 
 await subset('AlloVariableFriendly', 'allo-latin.woff2', {
-  opsz: OPTICAL_SIZE,
+  opsz: BODY_FONT_SIZE_PX,
   wght: WEIGHTS,
 });
 const faces = [

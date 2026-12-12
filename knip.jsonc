@@ -1,8 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "entry": ["content-collections.ts", "scripts/*.ts"],
-  // Read from node_modules by path in scripts/subset-fonts.ts.
-  "ignoreDependencies": ["allo-font"],
   "project": [
     "src/**/*.{ts,tsx,css,mdx}",
     "plugins/**/*.ts",
