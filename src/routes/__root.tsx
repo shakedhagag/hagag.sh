@@ -1,9 +1,10 @@
-import interFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
-import manropeFont from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
+import alloFont from '@/assets/fonts/allo-latin.woff2?url';
+import { SiteLayout } from '@/components/site-header';
 import { canonical, fontPreload, shareMeta } from '@/lib/head';
+import { RESTORE_PREFERENCES_BEFORE_PAINT } from '@/lib/preferences';
 import { SITE_CARD } from '@/lib/share-cards';
 import appCss from '@/styles/globals.css?url';
 
@@ -24,17 +25,16 @@ export const Route = createRootRoute({
         ...page.meta,
         {
           name: 'color-scheme',
-          content: 'dark',
+          content: 'light dark',
         },
         {
           name: 'apple-mobile-web-app-title',
-          content: 'shagag',
+          content: 'hagag.sh',
         },
       ],
       links: [
         ...page.links,
-        fontPreload(manropeFont),
-        fontPreload(interFont),
+        fontPreload(alloFont),
         {
           rel: 'stylesheet',
           href: appCss,
@@ -69,10 +69,8 @@ export const Route = createRootRoute({
 
   shellComponent: RootDocument,
   notFoundComponent: () => (
-    <main className="content-grid py-24 [--content:39rem] [--gutter:1.5rem]">
-      <h1 className="text-3xl font-semibold text-card-foreground">
-        Page not found
-      </h1>
+    <main className="content-grid pbe-28">
+      <h1 className="page-title">Page not found</h1>
       <p className="mbs-3 text-muted-foreground">
         The page you are looking for does not exist.
       </p>
@@ -82,12 +80,13 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script>{RESTORE_PREFERENCES_BEFORE_PAINT}</script>
         <HeadContent />
       </head>
-      <body className="bg-background text-foreground">
-        {children}
+      <body>
+        <SiteLayout>{children}</SiteLayout>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

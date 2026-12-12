@@ -1,20 +1,17 @@
 import geistMonoFont from '@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2?url';
-import { createFileRoute, notFound } from '@tanstack/react-router';
-import { format } from 'date-fns';
+import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { Suspense, use } from 'react';
 import ssrPostPreloads from 'virtual:ssr-post-preloads';
 import { BlogToc } from '@/components/blog-toc';
 import { BottomBlurGradientMask } from '@/components/bottom-blur-gradient-mask';
 import { mdxComponents } from '@/components/mdx-components';
 import { PostListItem } from '@/components/post-list-item';
+import { formatLongDate } from '@/lib/dates';
 import { fontPreload, shareMeta } from '@/lib/head';
 import { getLoadedPostModule, loadPostModule } from '@/lib/post-modules';
 import { getGroup, getPost } from '@/lib/posts';
 import { postCard } from '@/lib/share-cards';
-import {
-  getPostDateTransitionStyle,
-  getPostTitleTransitionStyle,
-} from '@/lib/utils';
+import { postTransitionStyle } from '@/lib/view-transitions';
 
 export const Route = createFileRoute('/posts/$slug')({
   loader: async ({ params: { slug } }) => {
@@ -64,10 +61,8 @@ function BlogPostOrGroup() {
   if (data.type === 'group') {
     return (
       <>
-        <h2 className="text-sm leading-loose font-semibold tracking-wider text-card-foreground uppercase">
-          {data.card.title}
-        </h2>
-        <div className="relative inset-bs-5 flex flex-col gap-8">
+        <h1 className="page-title mbe-8">{data.card.title}</h1>
+        <div>
           {data.posts.map(post => (
             <PostListItem key={post.slug} post={post} />
           ))}
@@ -82,19 +77,16 @@ function BlogPostOrGroup() {
     <>
       <BlogToc items={data.toc} />
       <article className="mbe-10">
-        <div className="flex flex-col">
-          <h1
-            className="text-3xl font-semibold text-card-foreground [view-transition-name:var(--post-title-transition)]"
-            style={getPostTitleTransitionStyle(post.slug)}
-          >
+        <div className="flex flex-col" style={postTransitionStyle(post.slug)}>
+          <h1 className="page-title [view-transition-name:var(--post-title-transition)]">
             {post.title}
           </h1>
-          <p
-            className="mbs-2 mbe-4 text-start text-sm text-muted-foreground [view-transition-name:var(--post-date-transition)]"
-            style={getPostDateTransitionStyle(post.slug)}
+          <time
+            dateTime={post.date}
+            className="mbs-3 w-fit text-muted-foreground [view-transition-name:var(--post-date-transition)]"
           >
-            {format(new Date(post.date), 'MMMM d, yyyy')}
-          </p>
+            {formatLongDate(post.date)}
+          </time>
         </div>
         <div className="markdown mbs-10 prose prose-blog">
           <Suspense fallback={null}>
@@ -102,6 +94,14 @@ function BlogPostOrGroup() {
           </Suspense>
         </div>
       </article>
+      <Link
+        to="/posts"
+        className="more-link"
+        activeOptions={{ exact: true }}
+        viewTransition
+      >
+        ← All notes
+      </Link>
       <BottomBlurGradientMask />
     </>
   );
