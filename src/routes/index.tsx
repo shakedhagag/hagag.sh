@@ -42,29 +42,34 @@ const projects = [
   },
 ];
 
+const SLIDE_SECONDS = 0.3;
+const WORDS_CLEAR_AFTER = 0.3 * SLIDE_SECONDS;
+const MODE_LABELS = ".command, .field";
+
+function useFadeInLabelsAfterSlide(shell: boolean, wordsSlide: boolean) {
+  const [scope, animate] = useAnimate();
+  const lastMode = useRef(shell);
+  useLayoutEffect(() => {
+    if (lastMode.current === shell) return;
+    lastMode.current = shell;
+    animate(
+      MODE_LABELS,
+      { opacity: [0, 1] },
+      { delay: wordsSlide ? WORDS_CLEAR_AFTER : 0, duration: 0.14 },
+    );
+  }, [animate, shell, wordsSlide]);
+  return scope;
+}
+
 function Home() {
   const shell = useContext(ShellMode);
-  const reduceMotion = useReducedMotion();
-  const previousMode = useRef(shell);
-  const [bio, animate] = useAnimate();
-
-  useLayoutEffect(() => {
-    if (previousMode.current === shell) return;
-    previousMode.current = shell;
-    animate(
-      ".command, .field",
-      { opacity: [0, 1] },
-      {
-        delay: reduceMotion ? 0 : 0.09,
-        duration: 0.14,
-      },
-    );
-  }, [animate, reduceMotion, shell]);
+  const wordsSlide = !useReducedMotion();
+  const bio = useFadeInLabelsAfterSlide(shell, wordsSlide);
 
   const slideIntoColumn = {
-    layout: reduceMotion ? false : "position",
+    layout: wordsSlide ? "position" : false,
     layoutDependency: shell,
-    transition: { type: "spring", duration: 0.3, bounce: 0 },
+    transition: { type: "spring", duration: SLIDE_SECONDS, bounce: 0 },
   } as const;
 
   return (

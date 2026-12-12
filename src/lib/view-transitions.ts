@@ -1,12 +1,14 @@
-import type { CSSProperties } from 'react';
+type SharedElement<Part extends string> = {
+  viewTransitionName: `post-${Part}-${string}`;
+};
 
-type PostTransitionStyle = CSSProperties &
-  Record<'--post-title-transition' | '--post-date-transition', string>;
-
-export function postTransitionStyle(slug: string): PostTransitionStyle {
+export function sharedPostElements(slug: string): {
+  title: SharedElement<'title'>;
+  date: SharedElement<'date'>;
+} {
   const id = slug.replace(/[^a-zA-Z0-9_-]/g, '-');
   return {
-    '--post-title-transition': `post-title-${id}`,
-    '--post-date-transition': `post-date-${id}`,
+    title: { viewTransitionName: `post-title-${id}` },
+    date: { viewTransitionName: `post-date-${id}` },
   };
 }

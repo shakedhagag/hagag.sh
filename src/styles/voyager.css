@@ -101,11 +101,15 @@ html:has(.voyager:modal) {
 }
 
 .board-half {
+  --touch-target: 44px;
+  --key-block: 0.155;
+  --half-share: 0.398;
+  --half-floor: calc(var(--touch-target) / var(--key-block));
   --thumb-inset: 87.85cqi;
   container-type: inline-size;
   flex: none;
   position: relative;
-  inline-size: max(284px, 39.8%);
+  inline-size: max(var(--half-floor), calc(var(--half-share) * 100%));
   aspect-ratio: 349 / 393;
   font-family: var(--font-mono);
 }
@@ -117,7 +121,7 @@ html:has(.voyager:modal) {
   block-size: 16.8cqi;
 }
 
-.key-row:not(:last-child) button {
+.key-row:not(.thumb-cluster) button {
   position: relative;
   inset-block-start: 4.9cqi;
 }
@@ -137,7 +141,7 @@ html:has(.voyager:modal) {
   inset-block-start: 3.15cqi;
 }
 
-.key-row:last-child {
+.key-row.thumb-cluster {
   position: absolute;
   inset-block-start: 77.25cqi;
   inset-inline-start: var(--thumb-inset);
@@ -148,7 +152,7 @@ html:has(.voyager:modal) {
   transform-origin: var(--thumb-pivot) var(--thumb-pivot);
 }
 
-.board-half:last-child .key-row:last-child {
+.board-half:last-child .key-row.thumb-cluster {
   inset-inline-start: auto;
   inset-inline-end: var(--thumb-inset);
   rotate: -30deg;
@@ -160,7 +164,7 @@ html:has(.voyager:modal) {
   display: grid;
   place-content: center;
   justify-items: center;
-  block-size: 15.5cqi;
+  block-size: calc(var(--key-block) * 100cqi);
   border: 1px solid color-mix(in oklch, var(--foreground) 26%, transparent);
   border-radius: 1.65cqi;
   font-size: 5cqi;
@@ -217,29 +221,31 @@ html:has(.voyager:modal) {
   outline-offset: 1px;
 }
 
-@container (inline-size < 714px) {
+/* @container cannot read custom properties: 44px, 0.155 and 0.398 below are
+   --touch-target, --key-block and --half-share. */
+@container (inline-size < calc(44px / 0.155 / 0.398)) {
   .board {
     flex-direction: column;
     gap: 3cqi;
   }
   .board-half {
-    inline-size: clamp(284px, 80%, 19rem);
+    inline-size: clamp(var(--half-floor), 80%, 19rem);
   }
   .board-half:last-child {
     align-self: safe end;
   }
-}
 
-@container (314px <= inline-size < 714px) {
-  .board {
-    scrollbar-gutter: stable both-edges;
+  @container (inline-size >= calc(44px / 0.155 + 2 * 15px)) {
+    .board {
+      scrollbar-gutter: stable both-edges;
+    }
   }
 }
 
 @container (inline-size < 375px) {
   .board-half {
     --thumb-inset: 66cqi;
-    inline-size: clamp(284px, 100%, 19rem);
+    inline-size: clamp(var(--half-floor), 100%, 19rem);
     margin-inline: auto;
   }
 }

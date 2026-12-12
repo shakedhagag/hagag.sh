@@ -9,6 +9,7 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant sound-on (&:is([data-sound="on"] *));
 /* Hover styles only on devices that can hover with a precise pointer, so a
    tap never leaves one stuck. Tailwind's default checks (hover: hover) only. */
 @custom-variant hover {

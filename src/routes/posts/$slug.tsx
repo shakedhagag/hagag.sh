@@ -11,7 +11,7 @@ import { fontPreload, shareMeta } from '@/lib/head';
 import { getLoadedPostModule, loadPostModule } from '@/lib/post-modules';
 import { getGroup, getPost } from '@/lib/posts';
 import { postCard } from '@/lib/share-cards';
-import { postTransitionStyle } from '@/lib/view-transitions';
+import { sharedPostElements } from '@/lib/view-transitions';
 
 export const Route = createFileRoute('/posts/$slug')({
   loader: async ({ params: { slug } }) => {
@@ -72,18 +72,20 @@ function BlogPostOrGroup() {
   }
 
   const { post } = data;
+  const shared = sharedPostElements(post.slug);
 
   return (
     <>
       <BlogToc items={data.toc} />
       <article className="mbe-10">
-        <div className="flex flex-col" style={postTransitionStyle(post.slug)}>
-          <h1 className="page-title [view-transition-name:var(--post-title-transition)]">
+        <div className="flex flex-col">
+          <h1 className="page-title" style={shared.title}>
             {post.title}
           </h1>
           <time
             dateTime={post.date}
-            className="mbs-3 w-fit text-muted-foreground [view-transition-name:var(--post-date-transition)]"
+            className="mbs-3 w-fit text-muted-foreground"
+            style={shared.date}
           >
             {formatLongDate(post.date)}
           </time>

@@ -1,27 +1,39 @@
 import { XIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { SoundButton } from '@/components/preference-toggles';
 import { Button } from '@/components/ui/button';
 import { clickKey } from '@/lib/sound';
 
-const halves = [
-  [
-    ['Esc', '1', '2', '3', '4', '5'],
-    ['`', 'Q', 'W', 'E', 'R', 'T'],
-    ['Caps Word', 'A', 'S', 'D', 'F', 'G'],
-    ['=', 'Z', 'X', 'C', 'V', 'B'],
-    ['Space', 'Tab'],
-  ],
-  [
-    ['6', '7', '8', '9', '0', '-'],
-    ['Y', 'U', 'I', 'O', 'P', '\\'],
-    ['H', 'J', 'K', 'L', ';', "'"],
-    ['N', 'M', ',', '.', '/', 'F12'],
-    ['Enter', 'Backspace'],
-  ],
+type Hand = {
+  side: 'left' | 'right';
+  rows: ReadonlyArray<ReadonlyArray<string>>;
+  thumbs: readonly [string, string];
+};
+
+const hands: ReadonlyArray<Hand> = [
+  {
+    side: 'left',
+    rows: [
+      ['Esc', '1', '2', '3', '4', '5'],
+      ['`', 'Q', 'W', 'E', 'R', 'T'],
+      ['Caps Word', 'A', 'S', 'D', 'F', 'G'],
+      ['=', 'Z', 'X', 'C', 'V', 'B'],
+    ],
+    thumbs: ['Space', 'Tab'],
+  },
+  {
+    side: 'right',
+    rows: [
+      ['6', '7', '8', '9', '0', '-'],
+      ['Y', 'U', 'I', 'O', 'P', '\\'],
+      ['H', 'J', 'K', 'L', ';', "'"],
+      ['N', 'M', ',', '.', '/', 'F12'],
+    ],
+    thumbs: ['Enter', 'Backspace'],
+  },
 ];
-const labels = halves.flat(2);
+const labels = hands.flatMap(hand => [...hand.rows.flat(), ...hand.thumbs]);
 
 const legends: Record<string, string> = {
   Space: '␣',
@@ -56,6 +68,54 @@ const modifiers: Record<string, string> = {
   ShiftRight: 'K',
   AltRight: 'L',
 };
+
+const HYPER_LABEL = 'Enter';
+
+function useRovingTabStop(
+  board: RefObject<HTMLElement | null>,
+  order: ReadonlyArray<string>,
+  initial: string
+) {
+  const [tabStop, setTabStop] = useState(initial);
+  return {
+    keyProps: (label: string) => ({
+      tabIndex: tabStop === label ? 0 : -1,
+      onFocus: () => setTabStop(label),
+    }),
+    moveWithArrows(event: KeyboardEvent<HTMLElement>) {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return false;
+      if (!board.current?.contains(event.target as Node)) return false;
+      event.preventDefault();
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      const index =
+        (order.indexOf(tabStop) + step + order.length) % order.length;
+      board.current.querySelectorAll('button')[index]?.focus();
+      return true;
+    },
+  };
+}
+
+function modifierLabel(event: KeyboardEvent<HTMLElement>) {
+  const hyper =
+    event.ctrlKey && event.altKey && event.metaKey && event.shiftKey;
+  return hyper ? HYPER_LABEL : modifiers[event.code];
+}
+
+function staysNative(event: KeyboardEvent<HTMLElement>) {
+  const isShortcut = event.metaKey || event.ctrlKey || event.altKey;
+  const movesFocusOrCloses = event.key === 'Tab' || event.key === 'Escape';
+  const activatesFocusedControl =
+    (event.key === ' ' || event.key === 'Enter') &&
+    event.target !== event.currentTarget;
+  return isShortcut || movesFocusOrCloses || activatesFocusedControl;
+}
+
+function typedLabel(event: KeyboardEvent<HTMLElement>) {
+  let label = event.key.length === 1 ? event.key.toUpperCase() : event.key;
+  if (label === ' ') label = 'Space';
+  if (label === ':') label = ';';
+  return labels.includes(label) ? label : undefined;
+}
 
 function keyName(label: string) {
   if (label === 'Esc') return 'Escape';
@@ -107,7 +167,7 @@ export function Voyager() {
   const dialog = useRef<HTMLDialogElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState('');
-  const [tabStop, setTabStop] = useState('Q');
+  const roving = useRovingTabStop(board, labels, 'Q');
 
   function play(label: string) {
     setActive(label);
@@ -115,38 +175,31 @@ export function Voyager() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
-    if (
-      board.current?.contains(event.target as Node) &&
-      (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
-    ) {
-      event.preventDefault();
-      const offset = event.key === 'ArrowRight' ? 1 : -1;
-      const index =
-        (labels.indexOf(tabStop) + offset + labels.length) % labels.length;
-      board.current.querySelectorAll('button')[index]?.focus();
-      return;
-    }
+    if (roving.moveWithArrows(event)) return;
     if (event.repeat) return;
-    if (event.ctrlKey && event.altKey && event.metaKey && event.shiftKey) {
-      play('Enter');
-      return;
-    }
-    if (modifiers[event.code]) {
-      play(modifiers[event.code]);
-      return;
-    }
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === 'Tab' || event.key === 'Escape') return;
-    if (
-      (event.key === ' ' || event.key === 'Enter') &&
-      event.target !== event.currentTarget
-    )
-      return;
-    let label = event.key.length === 1 ? event.key.toUpperCase() : event.key;
-    if (label === ' ') label = 'Space';
-    if (label === ':') label = ';';
+    const label =
+      modifierLabel(event) ??
+      (staysNative(event) ? undefined : typedLabel(event));
+    if (!label) return;
     if (label === 'Space' || label === 'Backspace') event.preventDefault();
-    if (labels.includes(label)) play(label);
+    play(label);
+  }
+
+  function renderKey(label: string) {
+    return (
+      <button
+        key={label}
+        type="button"
+        {...roving.keyProps(label)}
+        aria-label={keyName(label)}
+        data-key={label}
+        data-active={active === label}
+        onClick={() => play(label)}
+      >
+        {legends[label] ?? label}
+        {holds[label] && <small>{holds[label]}</small>}
+      </button>
+    );
   }
 
   return (
@@ -196,27 +249,16 @@ export function Voyager() {
           role="group"
           aria-label="Keyboard. Use left and right arrows to move between keys."
         >
-          {halves.map(rows => (
-            <div className="board-half" key={rows[0][0]}>
-              {rows.map(row => (
+          {hands.map(hand => (
+            <div className="board-half" key={hand.side}>
+              {hand.rows.map(row => (
                 <div key={row[0]} className="key-row">
-                  {row.map(label => (
-                    <button
-                      key={label}
-                      type="button"
-                      tabIndex={tabStop === label ? 0 : -1}
-                      onFocus={() => setTabStop(label)}
-                      aria-label={keyName(label)}
-                      data-key={label}
-                      data-active={active === label}
-                      onClick={() => play(label)}
-                    >
-                      {legends[label] ?? label}
-                      {holds[label] && <small>{holds[label]}</small>}
-                    </button>
-                  ))}
+                  {row.map(renderKey)}
                 </div>
               ))}
+              <div className="key-row thumb-cluster">
+                {hand.thumbs.map(renderKey)}
+              </div>
             </div>
           ))}
         </div>

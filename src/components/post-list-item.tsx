@@ -6,38 +6,39 @@ import {
   useRegisterFluidHoverItem,
 } from '@/hooks/use-fluid-hover';
 import { formatMonthDay, formatMonthYear } from '@/lib/dates';
-import { postTransitionStyle } from '@/lib/view-transitions';
+import { sharedPostElements } from '@/lib/view-transitions';
+
+type FluidHoverSlot = {
+  index: number;
+  registerItem: UseFluidHoverReturn['registerItem'];
+};
 
 export function PostListItem({
   post,
   archive,
-  index,
-  registerItem,
+  fluidHover,
 }: {
   post: PostSummary;
   archive?: boolean;
-  index?: number;
-  registerItem?: UseFluidHoverReturn['registerItem'];
+  fluidHover?: FluidHoverSlot;
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
-  useRegisterFluidHoverItem(registerItem, index, ref);
+  useRegisterFluidHoverItem(fluidHover?.registerItem, fluidHover?.index, ref);
+  const paintsOwnHover = !fluidHover;
+  const shared = sharedPostElements(post.slug);
   return (
     <Link
       ref={ref}
-      className={registerItem ? 'post-row' : 'post-row row'}
+      className={paintsOwnHover ? 'post-row row' : 'post-row'}
       to="/posts/$slug"
       params={{ slug: post.slug }}
-      style={postTransitionStyle(post.slug)}
       viewTransition
     >
-      <span className="row-title [view-transition-name:var(--post-title-transition)]">
+      <span className="row-title" style={shared.title}>
         {post.title}
       </span>
       <span className="leader" aria-hidden="true" />
-      <time
-        dateTime={post.date}
-        className="[view-transition-name:var(--post-date-transition)]"
-      >
+      <time dateTime={post.date} style={shared.date}>
         {archive ? formatMonthDay(post.date) : formatMonthYear(post.date)}
       </time>
     </Link>

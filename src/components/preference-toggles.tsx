@@ -27,7 +27,7 @@ export function SoundButton() {
     <Button
       variant="ghost"
       size="icon-touch"
-      className="sound-toggle text-muted-foreground"
+      className="text-muted-foreground sound-on:text-foreground"
       aria-label="Sound effects"
       aria-pressed={enabled}
       title={enabled ? 'Mute sounds' : 'Enable sounds'}
@@ -38,8 +38,8 @@ export function SoundButton() {
         clickKey();
       }}
     >
-      <SpeakerHighIcon className="sound-on" />
-      <SpeakerSlashIcon className="sound-off" />
+      <SpeakerHighIcon className="not-sound-on:hidden" />
+      <SpeakerSlashIcon className="sound-on:hidden" />
     </Button>
   );
 }

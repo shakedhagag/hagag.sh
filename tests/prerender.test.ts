@@ -48,6 +48,12 @@ describe('prerendered pages', () => {
     expect(text).toBe(escapeHtml(card.title));
   });
 
+  it('ships both sound icons for the pre-paint flag to pick from', () => {
+    const home = readFileSync(join(OUT_DIR, 'index.html'), 'utf8');
+    expect(home).toMatch(/class="[^"]*\bnot-sound-on:hidden\b/);
+    expect(home).toMatch(/class="(?:[^"]*\s)?sound-on:hidden\b/);
+  });
+
   it('gives the notes archive its own share card', () => {
     const archive = readPage('');
     expect(archive).toContain(`<title>${NOTES_CARD.title} · hagag.sh</title>`);

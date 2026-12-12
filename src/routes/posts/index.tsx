@@ -44,9 +44,9 @@ function PostsIndex() {
       <div
         ref={listRef}
         {...hover.handlers}
-        className="relative flex flex-col gap-10"
+        className="relative isolate flex flex-col gap-10"
       >
-        <FluidHoverHighlight hover={hover} className="rounded-row" />
+        <FluidHoverHighlight hover={hover} className="-z-1 rounded-row" />
         {groupedPosts.map((group, index) => (
           <section key={group.year}>
             <h2 className="section-label">{group.year}</h2>
@@ -56,8 +56,10 @@ function PostsIndex() {
                   key={post.slug}
                   post={post}
                   archive
-                  index={firstPostIndexByGroup[index] + postIndex}
-                  registerItem={hover.registerItem}
+                  fluidHover={{
+                    index: firstPostIndexByGroup[index] + postIndex,
+                    registerItem: hover.registerItem,
+                  }}
                 />
               ))}
             </div>
