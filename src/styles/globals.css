@@ -4,6 +4,8 @@
 @import "./fonts.css";
 @import "./markdown.css";
 @import "./shiki.css";
+@import "./site.css";
+@import "./voyager.css";
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
@@ -21,24 +23,35 @@
 
 :root {
   color-scheme: light;
-  --background: light-dark(oklch(1 0 none), oklch(0.1667 0.0069 258.37));
-  --foreground: light-dark(oklch(0.145 0 none), oklch(0.9222 0.0044 247.87));
-  --card: light-dark(oklch(1 0 none), oklch(0.205 0 none));
-  --card-foreground: light-dark(oklch(0.145 0 none), oklch(0.985 0 none));
-  --popover: light-dark(oklch(1 0 none), oklch(0.205 0 none));
-  --popover-foreground: light-dark(oklch(0.145 0 none), oklch(0.985 0 none));
-  --primary: light-dark(oklch(0.205 0 none), oklch(0.922 0 none));
-  --primary-foreground: light-dark(oklch(0.985 0 none), oklch(0.205 0 none));
-  --secondary: light-dark(oklch(0.97 0 none), oklch(0.269 0 none));
-  --secondary-foreground: light-dark(oklch(0.205 0 none), oklch(0.985 0 none));
-  --muted: light-dark(oklch(0.97 0 none), oklch(0.269 0 none));
-  --muted-foreground: light-dark(oklch(0.556 0 none), oklch(0.708 0 none));
-  --accent: light-dark(oklch(0.97 0 none), oklch(0.269 0 none));
-  --accent-foreground: oklch(0.8368 0.1172 314.13);
+  --page-gutter: clamp(1.25rem, 0.25rem + 4vw, 2rem);
+  --osaka-night: oklch(17.65% 0.0317 217.9);
+  --osaka-raised: oklch(27.15% 0.0499 221.4);
+  --osaka-ink: oklch(30.49% 0.0509 217.9);
+  --osaka-text: oklch(73.13% 0.0147 202.4);
+  --osaka-cream: oklch(97.13% 0.0264 87.9);
+  --osaka-cyan: oklch(64.6% 0.1032 186.6);
+  --osaka-bright-cyan: oklch(85.42% 0.1439 186);
+  --osaka-blue: oklch(61.54% 0.1406 245.3);
+  --paper: color-mix(in oklch, var(--osaka-cream) 55%, white);
+  --background: light-dark(var(--paper), var(--osaka-night));
+  --foreground: light-dark(var(--osaka-ink), color-mix(in oklch, var(--osaka-text) 45%, var(--osaka-cream)));
+  --body-ink: light-dark(color-mix(in oklch, var(--osaka-ink) 84%, var(--paper)), var(--osaka-text));
+  --card: light-dark(oklch(100% 0 none), var(--osaka-raised));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: light-dark(var(--osaka-cream), var(--osaka-raised));
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: light-dark(oklch(51.95% 0.0283 219.1), oklch(65% 0.027 220));
+  --accent: var(--secondary);
+  --accent-foreground: light-dark(oklch(45.48% 0.0683 199.1), oklch(77.94% 0.1321 185.5));
   --destructive: light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216));
-  --border: light-dark(oklch(0.922 0 none), oklch(1 0 none / 10%));
+  --border: light-dark(color-mix(in oklch, var(--foreground) 17%, transparent), var(--osaka-ink));
   --input: light-dark(oklch(0.922 0 none), oklch(1 0 none / 15%));
-  --ring: light-dark(oklch(0.708 0 none), oklch(0.556 0 none));
+  --ring: var(--accent-foreground);
   --chart-1: oklch(0.87 0 none);
   --chart-2: oklch(0.556 0 none);
   --chart-3: oklch(0.439 0 none);
@@ -53,8 +66,8 @@
   --sidebar-accent-foreground: light-dark(oklch(0.205 0 none), oklch(0.985 0 none));
   --sidebar-border: light-dark(oklch(0.922 0 none), oklch(1 0 none / 10%));
   --sidebar-ring: light-dark(oklch(0.708 0 none), oklch(0.556 0 none));
-  --hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
-  --active: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1));
+  --hover: light-dark(color-mix(in oklch, var(--osaka-ink) 5%, transparent), var(--osaka-raised));
+  --active: light-dark(color-mix(in oklch, var(--osaka-ink) 9%, transparent), var(--osaka-ink));
 }
 
 .dark {
@@ -92,6 +105,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-row: 0.6rem;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -100,8 +114,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "Manrope Variable", sans-serif;
-  --font-heading: "Inter Variable", sans-serif;
+  --font-sans: "Allo", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
   --font-mono: "Geist Mono", monospace;
   --color-hover: var(--hover);
   --color-active: var(--active);
@@ -118,6 +132,8 @@
   }
   :root {
     @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     scrollbar-gutter: stable;
     text-wrap: pretty;
     overflow-wrap: break-word;
@@ -134,12 +150,18 @@
   h4 {
     text-wrap: balance;
   }
-  /* Keeps the heading anchor "#" and links in Manrope inside Inter headings. */
-  :is(h1, h2, h3, h4, h5, h6, a, p) {
-    @apply font-sans;
+  :focus-visible {
+    outline: 2px solid var(--accent-foreground);
+    outline-offset: 4px;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--accent-foreground) 22%, transparent);
   }
   :is(button, a, [role="button"]) {
     touch-action: manipulation;
+  }
+  :is(button, [role="button"]):not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
   }
 }
 
@@ -149,8 +171,8 @@
  * `[--content:…]` and `[--gutter:…]` on the element.
  */
 @utility content-grid {
-  --gutter: 1.25rem;
-  --content: 45.5rem;
+  --gutter: var(--page-gutter);
+  --content: 41rem;
   --breakout: 64rem;
 
   display: grid;

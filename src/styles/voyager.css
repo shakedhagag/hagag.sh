@@ -1,0 +1,272 @@
+.keyboard-trigger {
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 490;
+}
+
+.mini {
+  display: inline;
+  inline-size: 2.4em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.18em;
+  overflow: visible;
+}
+
+.mini > g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.dark .mini {
+  filter: drop-shadow(0 0 1px var(--accent-foreground));
+}
+
+/* overflow: hidden keeps the stable scrollbar gutter, which the backdrop does
+   not cover. Paint the canvas the backdrop's colour so the strip dims too. */
+html:has(.voyager:modal) {
+  overflow: hidden;
+  background-color: color-mix(in oklch, var(--background), oklch(14% 0.018 288) 42%);
+}
+
+.voyager {
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  inline-size: min(52rem, 100% - 1rem);
+  max-inline-size: none;
+  max-block-size: 90dvh;
+  margin: auto;
+  padding: clamp(0.5rem, 0.125rem + 2vw, 1.75rem);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 18px 60px oklch(0% 0 none / 20%);
+  font-size: 1rem;
+  line-height: 1.5;
+  container-type: inline-size;
+}
+
+.voyager[open] {
+  display: flex;
+}
+
+.voyager p, .keyboard-caption {
+  color: var(--muted-foreground);
+}
+
+.keyboard-caption {
+  gap: 0.5rem;
+  padding-block-start: 0.5rem;
+}
+
+.keyboard-caption a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  flex: none;
+}
+
+.voyager::backdrop {
+  background: oklch(14% 0.018 288 / 42%);
+}
+
+.voyager, .voyager::backdrop {
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+.voyager[open], .voyager[open]::backdrop {
+  opacity: 1;
+  transition-duration: 200ms;
+}
+
+@starting-style {
+  .voyager[open], .voyager[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.board {
+  display: flex;
+  justify-content: space-between;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-block: min(4cqi, 3dvh);
+  margin-inline: -4px;
+  padding: 4px;
+}
+
+.board-half {
+  --thumb-inset: 87.85cqi;
+  container-type: inline-size;
+  flex: none;
+  position: relative;
+  inline-size: max(284px, 39.8%);
+  aspect-ratio: 349 / 393;
+  font-family: var(--font-mono);
+}
+
+.key-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 1.1cqi;
+  block-size: 16.8cqi;
+}
+
+.key-row:not(:last-child) button {
+  position: relative;
+  inset-block-start: 4.9cqi;
+}
+
+.board-half:first-child .key-row button:nth-child(3),
+.board-half:last-child .key-row button:nth-last-child(3) {
+  inset-block-start: 2.3cqi;
+}
+
+.board-half:first-child .key-row button:nth-child(4),
+.board-half:last-child .key-row button:nth-last-child(4) {
+  inset-block-start: 0;
+}
+
+.board-half:first-child .key-row button:nth-child(5),
+.board-half:last-child .key-row button:nth-last-child(5) {
+  inset-block-start: 3.15cqi;
+}
+
+.key-row:last-child {
+  position: absolute;
+  inset-block-start: 77.25cqi;
+  inset-inline-start: var(--thumb-inset);
+  --thumb-key: 15.75cqi;
+  --thumb-pivot: calc(var(--thumb-key) / 2);
+  grid-template-columns: repeat(2, var(--thumb-key));
+  rotate: 30deg;
+  transform-origin: var(--thumb-pivot) var(--thumb-pivot);
+}
+
+.board-half:last-child .key-row:last-child {
+  inset-inline-start: auto;
+  inset-inline-end: var(--thumb-inset);
+  rotate: -30deg;
+  transform-origin: calc(100% - var(--thumb-pivot)) var(--thumb-pivot);
+}
+
+.key-row button {
+  --key: light-dark(oklch(99% 0.006 88), var(--osaka-raised));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  block-size: 15.5cqi;
+  border: 1px solid color-mix(in oklch, var(--foreground) 26%, transparent);
+  border-radius: 1.65cqi;
+  font-size: 5cqi;
+  line-height: 1.12;
+  color: var(--foreground);
+  background: var(--key);
+  box-shadow:
+    inset 0 0.45cqi 0.45cqi oklch(100% 0 none / 15%),
+    0 0.7cqi color-mix(in oklch, var(--key) 70%, var(--osaka-ink));
+}
+
+.key-row button[data-key="Tab"],
+.key-row button[data-key="Enter"] {
+  block-size: 24cqi;
+}
+
+.key-row button:is([data-key="Esc"], [data-key="Tab"], [data-key="F12"]) {
+  font-size: 4cqi;
+}
+
+.key-row button[data-key="Caps Word"] {
+  font-size: 4cqi;
+  line-height: 1.2;
+}
+
+.key-row button:has(small) {
+  --key: color-mix(in oklch, var(--osaka-blue) 72%, var(--osaka-night));
+  border-color: var(--osaka-blue);
+  color: oklch(100% 0 none);
+}
+
+.key-row small {
+  font-size: 4cqi;
+  margin-block-start: 0.6cqi;
+}
+
+.key-row button:is([data-key="S"], [data-key="D"], [data-key="G"], [data-key="H"], [data-key="K"], [data-key="L"]) small {
+  font: 5cqi/1 system-ui, sans-serif;
+}
+
+.key-row button[data-key=";"] {
+  --key: oklch(54.05% 0.1582 40.2);
+  color: oklch(100% 0 none);
+}
+
+.key-row button:is(:active, [data-active="true"]) {
+  color: var(--osaka-night);
+  background: var(--osaka-bright-cyan);
+  border-color: var(--osaka-cyan);
+  box-shadow: 0 0 2cqi color-mix(in oklch, var(--osaka-cyan) 50%, transparent);
+}
+
+.key-row button:focus-visible {
+  outline-offset: 1px;
+}
+
+@container (inline-size < 714px) {
+  .board {
+    flex-direction: column;
+    gap: 3cqi;
+  }
+  .board-half {
+    inline-size: clamp(284px, 80%, 19rem);
+  }
+  .board-half:last-child {
+    align-self: safe end;
+  }
+}
+
+@container (314px <= inline-size < 714px) {
+  .board {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
+@container (inline-size < 375px) {
+  .board-half {
+    --thumb-inset: 66cqi;
+    inline-size: clamp(284px, 100%, 19rem);
+    margin-inline: auto;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-row button:hover {
+    outline: 2px solid var(--accent-foreground);
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mini > g { transition: transform 200ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .keyboard-trigger:hover .left-half { transform: translateX(-4px) rotate(-9deg); }
+    .keyboard-trigger:hover .right-half { transform: translateX(4px) rotate(9deg); }
+  }
+  .keyboard-trigger:active .mini > g { transform: scale(0.95); }
+  .key-row button:active { transform: translateY(0.5cqi); }
+  .voyager {
+    transform: scale(0.97);
+    transition-property: opacity, transform, display, overlay;
+  }
+  .voyager[open] {
+    transform: none;
+    @starting-style {
+      transform: scale(0.97);
+    }
+  }
+}
