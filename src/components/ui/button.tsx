@@ -17,6 +17,8 @@ const buttonVariants = cva(
         destructive:
           'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
         link: 'text-primary underline-offset-4 hover:underline',
+        // Behavior and focus ring only, for buttons that draw their own face.
+        plain: '',
       },
       size: {
         default:
@@ -28,6 +30,8 @@ const buttonVariants = cva(
         'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-8',
         'icon-lg': 'size-10',
+        // A 44px touch target around a 22px icon.
+        'icon-touch': "size-11 [&_svg:not([class*='size-'])]:size-5.5",
       },
     },
     defaultVariants: {
