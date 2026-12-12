@@ -1,32 +1,85 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
+import { createContext, useState, type ReactNode } from 'react';
+import { SoundButton, ThemeButton } from '@/components/preference-toggles';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { clickKey, pressKey, releaseKey } from '@/lib/sound';
 
-export function Header() {
+export const ShellMode = createContext(false);
+
+const monogram = (
+  <span className="monogram" aria-hidden="true">
+    sh
+  </span>
+);
+
+export function SiteLayout({ children }: { children: ReactNode }) {
+  const pathname = useLocation({ select: location => location.pathname });
+  const [shell, setShell] = useState(false);
+  const home = pathname === '/';
+
   return (
-    <header className="mbe-14 flex justify-between">
-      <Link
-        to="/"
-        className="inline-block font-sans text-2xl font-black hover:scale-[1.02] active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out"
-        viewTransition
-      >
-        <span className="bg-linear-45/srgb from-accent-foreground to-accent bg-clip-text text-transparent">
-          hagag.sh
-        </span>
-      </Link>
-      <span className="relative inset-bs-1 italic">
-        by
-        <a
-          href="https://github.com/shaked-frame"
-          className="relative inline-block after:absolute after:inset-[min(0px,(100%-44px)/2)] active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out"
-        >
-          <img
-            src="https://avatars.githubusercontent.com/u/76105109?v=4"
-            alt="shagag"
-            className="relative -inset-bs-1 mx-2 inline size-8 rounded-full object-cover"
-            width="32"
-            height="32"
-          />
-        </a>
-      </span>
-    </header>
+    <>
+      <header className="site-header content-grid">
+        <nav aria-label="Main" className="flex items-center">
+          {home ? (
+            <Button
+              variant="plain"
+              size="icon-touch"
+              className="shell-key"
+              aria-label="Shell mode"
+              aria-pressed={shell}
+              aria-controls="bio"
+              title={shell ? 'Show regular bio' : 'Show bio in shell mode'}
+              onPointerDown={event => {
+                if (event.isPrimary && event.button === 0) pressKey();
+              }}
+              onPointerUp={event => {
+                if (event.isPrimary && event.button === 0) releaseKey();
+              }}
+              onClick={event => {
+                if (event.detail === 0) clickKey();
+                setShell(value => !value);
+              }}
+            >
+              {monogram}
+            </Button>
+          ) : (
+            <Link
+              to="/"
+              className={buttonVariants({
+                variant: 'plain',
+                size: 'icon-touch',
+                className: 'shell-key',
+              })}
+              aria-label="Shaked Hagag, home"
+              viewTransition
+            >
+              {monogram}
+            </Link>
+          )}
+          <Link
+            className="home-link"
+            to="/"
+            activeOptions={{ exact: true }}
+            viewTransition
+          >
+            Home
+          </Link>
+          <Link
+            to="/posts"
+            activeOptions={{ exact: true }}
+            data-section={pathname.startsWith('/posts') || undefined}
+            viewTransition
+          >
+            Notes
+          </Link>
+          <div className="ms-auto flex gap-1">
+            <SoundButton />
+            <ThemeButton />
+          </div>
+        </nav>
+      </header>
+      <ShellMode value={shell}>{children}</ShellMode>
+    </>
   );
 }

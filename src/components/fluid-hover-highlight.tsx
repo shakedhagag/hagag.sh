@@ -2,12 +2,14 @@
 
 import type { ReactNode } from 'react';
 import {
-  motion,
   AnimatePresence,
+  LazyMotion,
+  m,
   useReducedMotion,
   type Transition,
 } from 'motion/react';
 import type { ItemRect, UseFluidHoverReturn } from '@/hooks/use-fluid-hover';
+import { loadMotionFeatures } from '@/lib/motion';
 import { spring } from '@/lib/springs';
 import { cn } from '@/lib/utils';
 
@@ -140,41 +142,43 @@ export function FluidHoverHighlight(props: FluidHoverHighlightProps) {
   // MotionConfig reduces too.
   const reduceMotion = useReducedMotion() ?? false;
   return (
-    <AnimatePresence>
-      {rect && (
-        <motion.div
-          key={session}
-          data-slot="fluid-hover-highlight"
-          // Pinned to the container's padding corner and moved with a
-          // transform, so the travel runs on the compositor instead of
-          // re-laying out every frame. Width and height are real layout
-          // values, but they only change when the target rect's size does,
-          // which in most lists is never.
-          className={cn(
-            'pointer-events-none absolute start-0 top-0 bg-hover',
-            className
-          )}
-          initial={{ opacity: fadeIn ? 0 : 1, ...toTarget(from ?? rect) }}
-          animate={{ opacity: 1, ...toTarget(rect) }}
-          exit={{ opacity: 0, transition: spring.fast.exit }}
-          transition={resolveHighlightTransition(transition, reduceMotion)}
-          onUpdate={
-            onFrame
-              ? latest => {
-                  const n = (v: unknown, d: number) =>
-                    typeof v === 'number' ? v : d;
-                  onFrame({
-                    y: n(latest.y, rect.top),
-                    height: n(latest.height, rect.height),
-                    opacity: n(latest.opacity, 1),
-                  });
-                }
-              : undefined
-          }
-        >
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <LazyMotion strict features={loadMotionFeatures}>
+      <AnimatePresence>
+        {rect && (
+          <m.div
+            key={session}
+            data-slot="fluid-hover-highlight"
+            // Pinned to the container's padding corner and moved with a
+            // transform, so the travel runs on the compositor instead of
+            // re-laying out every frame. Width and height are real layout
+            // values, but they only change when the target rect's size does,
+            // which in most lists is never.
+            className={cn(
+              'pointer-events-none absolute start-0 top-0 bg-hover',
+              className
+            )}
+            initial={{ opacity: fadeIn ? 0 : 1, ...toTarget(from ?? rect) }}
+            animate={{ opacity: 1, ...toTarget(rect) }}
+            exit={{ opacity: 0, transition: spring.fast.exit }}
+            transition={resolveHighlightTransition(transition, reduceMotion)}
+            onUpdate={
+              onFrame
+                ? latest => {
+                    const n = (v: unknown, d: number) =>
+                      typeof v === 'number' ? v : d;
+                    onFrame({
+                      y: n(latest.y, rect.top),
+                      height: n(latest.height, rect.height),
+                      opacity: n(latest.opacity, 1),
+                    });
+                  }
+                : undefined
+            }
+          >
+            {children}
+          </m.div>
+        )}
+      </AnimatePresence>
+    </LazyMotion>
   );
 }

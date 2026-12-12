@@ -98,51 +98,35 @@ export function BlogToc({ items }: { items: Array<TocItem> }) {
 
   return (
     <>
-      <nav
-        aria-label="Table of contents"
-        className="fixed inset-s-8 inset-bs-1/2 z-20 hidden max-h-[70dvh] w-56 -translate-y-1/2 overflow-y-auto overscroll-contain pe-3 xl:block"
-      >
-        <p className="mbe-3 text-xs font-medium tracking-widest text-muted-foreground uppercase">
-          On this page
-        </p>
-        <ul className="space-y-1">
-          {items.map(item => {
-            const isActive = activeId === item.id;
-
-            return (
-              <li key={item.id}>
-                <a
-                  href={`#${item.id}`}
-                  className={cn(
-                    'block text-sm transition-colors duration-150 active:text-foreground',
-                    item.level === 3 && 'ps-3',
-                    isActive
-                      ? 'text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                  onClick={event => {
-                    event.preventDefault();
-                    handleSelectHeading(item.id);
-                  }}
-                >
-                  {item.label}
-                </a>
-              </li>
-            );
-          })}
+      <nav aria-label="Table of contents" className="post-toc hidden xl:block">
+        <ul>
+          {items.map(item => (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                aria-current={activeId === item.id ? 'location' : undefined}
+                onClick={event => {
+                  event.preventDefault();
+                  handleSelectHeading(item.id);
+                }}
+              >
+                <span>{item.label}</span>
+              </a>
+            </li>
+          ))}
         </ul>
       </nav>
 
       <Drawer.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <Drawer.Trigger
           aria-label="Table of contents"
-          className="fixed inset-e-4 inset-be-4 z-120 rounded-full border border-border/70 bg-background/95 px-3 py-2 text-lg font-medium text-foreground shadow-sm backdrop-blur after:absolute after:inset-[min(0px,(100%-44px)/2)] active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out xl:hidden"
+          className="fixed inset-e-(--page-gutter) inset-be-4 z-20 rounded-full border border-border/70 bg-background/95 px-3 py-2 text-lg font-medium text-foreground shadow-sm backdrop-blur after:absolute after:inset-[min(0px,(100%-44px)/2)] active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out xl:hidden"
         >
           <ListIcon />
         </Drawer.Trigger>
         <Drawer.Portal>
           <Drawer.Backdrop className="fixed inset-0 z-30 bg-black/45 data-ending-style:opacity-0 data-starting-style:opacity-0 xl:hidden" />
-          <Drawer.Popup className="fixed inset-x-0 inset-be-0 z-40 flex max-h-[75dvh] flex-col rounded-ss-md rounded-se-md border border-border/70 bg-background p-4 pbe-6 shadow-xl data-ending-style:translate-y-full data-starting-style:translate-y-full xl:hidden">
+          <Drawer.Popup className="fixed inset-x-0 inset-be-0 z-40 flex max-h-[75dvh] flex-col rounded-ss-md rounded-se-md border border-border/70 bg-background px-[calc(var(--page-gutter)-1px)] pbs-4 pbe-6 shadow-xl data-ending-style:translate-y-full data-starting-style:translate-y-full xl:hidden">
             <Drawer.Title className="mbe-3 flex-none text-xs font-medium tracking-widest text-muted-foreground uppercase">
               On this page
             </Drawer.Title>

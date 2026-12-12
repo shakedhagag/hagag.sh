@@ -1,7 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "entry": ["content-collections.ts"],
-  "project": ["src/**/*.{ts,tsx,css,mdx}", "plugins/**/*.ts", "tests/**/*.ts"],
+  "entry": ["content-collections.ts", "scripts/*.ts"],
+  "project": [
+    "src/**/*.{ts,tsx,css,mdx}",
+    "plugins/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts"
+  ],
   "tanstack-router": true,
   "vite": true,
   "ignoreIssues": {

@@ -13,13 +13,13 @@ You can now “install” a component into your project, own its code, and custo
 
 I like this idea a lot.
 At Frame Security, we use the shadcn/ui approach for our internal design system, Amber.
-Most of our components are built on top of shadcn/ui, which itself is built on top of Base UI after we migrated from Radix.
+Most of our components are built on shadcn/ui's Base UI variant (we migrated from Radix).
 
 This has allowed us to move quickly while building our platform, while still owning the code and deciding the look and feel of our components.
 
 I say that in contrast to the common feeling I get when browsing the web these days: so many websites look exactly the same.
 
-But that's not the point of this blog post. I wanted to give an example on the issue with registries, and how to maintain a critical mindset when using them.
+But that's not the point of this blog post. I wanted to give an example of the problem with registries, and how to maintain a critical mindset when using them.
 
 ### We needed a phone input component, fast.
 
@@ -50,7 +50,7 @@ We were moving fast, so the first iteration was just a simple input field:
 
 This form field is pretty straightforward: just a regular input field. The validation, making sure the input is actually a phone number, is done with `zod`, of course, and also on the backend.
 
-But then we encountered some regional phone numbers issues that affected the usage of this feature, so we needed something better, and fast.
+But then we encountered some regional phone-number issues that affected the usage of this feature, so we needed something better, and fast.
 
 We needed better validation, and we needed to dynamically provide the allowed country codes based on what our backend supports.
 
@@ -61,7 +61,7 @@ After that, I went to search for a shadcn/ui-style phone input component, and fr
 The component that I found can be found [here](https://shadcnstudio.com/docs/components/phone-input?base=base).
 
 
-Right off the bat, you can see something is off just by using it in the shadcnstudio.com website -
+Right off the bat, you can see something is off just by using it on the shadcnstudio.com website:
 - Click on the country code selector. It is a combobox holding a list of all country codes, with their respective flags.
 - Notice anything weird? The waiting time is noticeably long from the moment you click until the list appears.
 
@@ -69,7 +69,7 @@ This usually suggests that you have an INP issue!
 
 > INP is a metric that assesses a page's overall responsiveness to user interactions by observing the latency of all click, tap, and keyboard interactions that occur throughout the lifespan of a user's visit to a page. The final INP value is the longest interaction observed, ignoring outliers.
 
-### Demo (the component from the registry as is):
+### Demo (the registry component, untouched apart from the icon library):
 
 <div className="not-prose overflow-hidden rounded-lg max-w-sm mt-5">
 <PhoneInput placeholder='Enter contact number' />
@@ -102,14 +102,14 @@ const FlagComponent = ({ country, countryName }: BasePhoneInput.FlagProps) => {
 };
 ```
 
-So if you want to get a really quick performance boost with basically zero effort, lazy load the flag module is the way to go,
-keeping ~250 SVGs out of the initial chunk, is quite an improvement. But that's a bundler-time transformation, it doesn't care whether React is involved.
+So if you want to get a really quick performance boost with basically zero effort, lazy-loading the flags module is the way to go.
+Keeping ~250 SVGs out of the initial chunk took 49 kB (gzipped) off our initial JS. But that's a bundler-time transformation, it doesn't care whether React is involved.
 
 #### But will it fix the INP issue?
 
-lazy-loading the flags is a bundle win, not the INP fix. The eager import was just the first thing that caught my eye when I opened the code, but it's irrelevant for the inp issue.
-Why? because React still need to load 250 divs of ComboboxItem to the dom when you open the list.
-So how did I fix this? More on this later.
+Lazy-loading the flags is a bundle win, not the INP fix. The eager import was just the first thing that caught my eye when I opened the code, but it doesn't fix the slow open.
+Why? Because React still has to mount ~250 `ComboboxItem`s into the DOM when you open the list.
+So how did I fix this? I'll get there. But the lazy-loading turned out to be more interesting than I expected: once the flags are async, something has to tell React they arrived.
 
 
 ### Dynamic imports are async
@@ -117,19 +117,19 @@ We need to think of a way to let React know that the flags are loaded, meaning w
 
 Let's consider the options -
 
-1. useState + useEffect: each FlagComponent runs an effect on mount that awaits the shared promise and setStates when it resolves. Works, but the
-downsides are that if you need this component in N different places, you will have N effects running, and N state updates, and that's a pitfall, more moving parts.
-2. Lift the load to the parent, and add a context with the loaded flags - works, clean and efficient, definitely worth considering, if you only need a single phone input, where all flags consumer are children of one provider.
+1. useState + useEffect: each FlagComponent awaits a shared promise in an effect and sets state when it resolves. Works fine. The downside is that every instance has to handle "already loaded" and the server by hand. (To be fair, useSyncExternalStore also sets up an effect per component under the hood. The difference is that React writes it, not me.)
+2. Lift the load into a context provider. Clean and efficient, and a provider at the app root covers any number of phone inputs. The cost is that it has to live somewhere.
+3. Skip JS entirely. react-phone-number-input renders flags as `<img>` by default, precisely to keep ~44 kB (gzip) of SVGs out of your bundle. Self-host the SVGs, point `flagUrl` at them, done. We didn't go this way for two reasons: I didn't want a network request per flag, and I wanted inline SVGs so I could style them with our design system classes.
 
 ### useSyncExternalStore, but not what it was intended for
 
-useSyncExternalStore was added in React 18, to allow us subscribing to external stores.
+useSyncExternalStore was added in React 18, to let components subscribe to external stores.
 
 #### From the React docs:
 >Most of your React components will only read data from their props, state, and context. However, sometimes a component needs to read some data from some store outside of React that changes over time.
 
-This hook was added to prevent tearing, which is a problem that occurs when multiple components read from the same store, the same value, but the ui renders different (stale) values for some components.
-[see this discussion, explains the issue perfectly](https://github.com/reactwg/React-18/discussions/69)
+This hook was added to prevent tearing: with concurrent rendering, React can pause mid-render, and if the store changes during that pause, some components show the old value and some the new one.
+[Rick Hanlon's "What is tearing?" explains it well](https://github.com/reactwg/React-18/discussions/69)
 
 One gotcha: getSnapshot has to return a stable value between changes, or React loops forever comparing snapshots. (the comparison is using Object.is)
 
@@ -156,9 +156,9 @@ function useFlags() {
 ```
 
 We defined `loadedFlags` as a module level mutable variable, and use getFlagsSnapshot to read it.
-`getServerFlagsSnapshot` is used for server-side rendering, and it returns null, for ssr purposes, we don't need to render this on the server. (can be dropped if you're not using ssr)
+`getServerFlagsSnapshot` is used for server-side rendering, and it returns null. For SSR purposes, we don't need to render this on the server. (can be dropped if you're not using SSR)
 
-and `useFlags` is a hook that uses `useSyncExternalStore` to read the flags, and trigger re-renders when needed.
+`useFlags` is a hook that uses `useSyncExternalStore` to read the flags, and trigger re-renders when needed.
 
 Our flags module is a write-once, never-mutates-again value. There's no tearing risk — it goes null → loaded, once, forever.
 
@@ -172,12 +172,12 @@ let flagsRequested = false;
 const flagsListeners = new Set<() => void>();
 
 function subscribeToFlags(listener: () => void) {
-  // each mounted component, creates a listener
+  // each mounted component creates a listener
   flagsListeners.add(listener);
   if (!flagsRequested) {
     flagsRequested = true;
     // the first component that mounts does the import of flags
-    import('React-phone-number-input/flags')
+    import('react-phone-number-input/flags')
       .then(module => {
         loadedFlags = module.default;
         for (const notify of flagsListeners) {
@@ -196,7 +196,7 @@ function subscribeToFlags(listener: () => void) {
 }
 ```
 
-Here, we define `flagsRequested`, a module level boolean that simply says wether the flags have been requested or not.
+Here, we define `flagsRequested`, a module level boolean that simply says whether the flags have been requested or not.
 We also define `flagsListeners`, a Set of listeners that will be called when the flags are loaded.
 
 The subscribe function is responsible for the import of the flags, only the first mount of PhoneInput will trigger the import.
@@ -205,13 +205,33 @@ The module cache already guarantees the chunk only downloads once — what `flag
 After the import resolves we notify every listener, which re-renders each flag that's currently on screen. Note the subscriber is the FlagComponent, not the
 PhoneInput — every flag is its own subscription, which is exactly why the cleanup-on-unmount matters once you've got hundreds of them flicking in and out of the popup.
 
+And here's the FlagComponent from before, now reading from the store:
+
+```tsx
+const FlagComponent = ({ country, countryName }: BasePhoneInput.FlagProps) => {
+  const flags = useFlags();
+  const Flag = flags?.[country];
+
+  return (
+    <span className="flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-full! [&_svg:not([class*='size-'])]:rounded-[5px]">
+      {Flag ? (
+        <Flag title={countryName} />
+      ) : (
+        <EarthIcon className="size-4 opacity-60" />
+      )}
+    </span>
+  );
+};
+```
+
 The benefits:
 1. The subscription is the loader, we hung the lazy import() off the first subscription.
-So the flags load exactly when the first flag becomes visible, not at module-eval time, not on a useEffect somewhere.
-^^ That's in my opinion the creative part of this misuse of the hook.
+So the flags load when the first flag mounts: not at module-eval time, and without me writing a single useEffect. (React calls subscribe from an effect under the hood, so this is about who writes it, not when it runs.)
+In practice the trigger button shows the selected country's flag, so that first mount happens right after hydration. That's not "load when the popup opens", it's "load off the critical path", which is what I actually wanted.
+In my opinion, that's the creative part of this misuse of the hook.
 
-2. SSR is handled by a parameter, not by the developer - If you used nextjs or any other ssr framework - this is a real pain in the butt.
-The third argument takes care of it, getServerSnapshot returning null — means the server renders the fallback, and the client's first render also reads null, so hydration markup matches.
+2. SSR is handled by a parameter, not by the developer - If you used Next.js or any other SSR framework - this is a real pain in the butt.
+The third argument takes care of it: getServerSnapshot returns null, which means the server renders the fallback, and the client's hydration render also reads null, so the markup matches.
 
 3. Unmount safety is part of the contract. subscribe returns its cleanup, React calls it on unmount, the listener leaves the set. With 250 rows mounting and
 unmounting every time the popup opens and closes, that matters.
@@ -221,7 +241,7 @@ unmounting every time the popup opens and closes, that matters.
 A useState + useEffect + shared-promise version would work.
 A higher up context provider would work.
 And you know what? They would probably be simpler to read and understand for other developers, and that's a big deal.
-That's why I think it's not optimal but why is it creative?
+So it isn't optimal. Why call it creative?
 
 It makes the problem match the hook's native shape:
 
@@ -231,12 +251,12 @@ It makes the problem match the hook's native shape:
 - "What if it's already loaded when I mount?" → answered by snapshot being a pull.
 - "How do I avoid leaks?" → answered by the cleanup return.
 
-<strong>This instead of assembling a solution out of primitives, feels nice to me.</strong> It's not
-"using the api and also handling the edge cases" its more "handling the edge cases is using the api"
+<strong>Compared with assembling a solution out of primitives, this feels nice to me.</strong> It's not
+"using the api and also handling the edge cases" it's more "handling the edge cases is using the api"
 
-I'm still realistic - the price of 'creativity' here is that the intent isn't obvious, especially with this hook which is widely unkown...
-I interviewed a lot of frontend developers this past 4 months, most of them don't have a clue what this hook does, and <strong>all of them</strong> haven't used it.
-That's why I documented this usage in our codebase, and, it's a component that hides this complexity, so using it is probably really easy, you don't even need to know it uses this hook under the hood.
+I'm still realistic - the price of 'creativity' here is that the intent isn't obvious, especially with this hook which is widely unknown...
+I interviewed a lot of frontend developers these past four months, most of them don't have a clue what this hook does, and <strong>none of them</strong> had used it.
+That's why I documented this usage in our codebase, and it's a component that hides this complexity, so using it is probably really easy, you don't even need to know it uses this hook under the hood.
 
 
 ### Back to the INP issue
@@ -246,10 +266,10 @@ So let's actually fix it.
 
 Open the code and the culprit is sitting right there: the combobox renders <strong>every</strong> country at once. All ~250 of them. Each row is a component with an
 SVG flag and a calling-code lookup, and they all get mounted synchronously the moment you open the list. That's the work blocking the main thread — React building
-a thousand-ish DOM nodes before the browser is allowed to paint anything.
+roughly 2,800 DOM elements before the browser is allowed to paint anything.
 
-The fix is virtualization: only render the rows you can actually see (~12 at a time), and recycle them as you scroll.
-Base UI's combobox supports it out of the box with a virtualized prop, and it plays nicely with @tanstack/react-virtual
+The fix is virtualization: only render the rows you can actually see (about 19 mounted at a time, counting overscan), and recycle them as you scroll.
+Base UI's combobox supports external virtualization through a `virtualized` prop, and it plays nicely with @tanstack/react-virtual
 [Virtualized example](https://base-ui.com/react/components/combobox#virtualized)
 
 ```tsx
@@ -261,23 +281,54 @@ const virtualizer = useVirtualizer({
   overscan: 5,
 });
 
-// ...only map over the visible slice
-{virtualizer.getVirtualItems().map(virtualItem => {
-  const item = countries[virtualItem.index];
-  return (
-    <ComboboxItem
-      key={item.value}
-      ref={virtualizer.measureElement}
-      index={virtualItem.index}
-      style={{ transform: `translateY(${virtualItem.start}px)` }}
-      // ...
-    />
-  );
-})}
+// trimmed, see Base UI's example for the full wiring.
+// <Combobox.Root virtualized> tells Base UI the list is virtualized externally,
+// and inside the scroll element sits a container as tall as the whole list:
+<div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+  {/* ...only map over the visible slice */}
+  {virtualizer.getVirtualItems().map(virtualItem => {
+    const item = countries[virtualItem.index];
+    return (
+      <ComboboxItem
+        key={item.value}
+        ref={virtualizer.measureElement}
+        data-index={virtualItem.index}
+        index={virtualItem.index}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          transform: `translateY(${virtualItem.start}px)`,
+        }}
+        // ...
+      />
+    );
+  })}
+</div>
 ```
 
-So the virtualization shrinked the amount of work react does. But if we really want to improve INP metrics,
-we need to tell react to move the rendering off the critical part - and that is where startTransition come in to play:
+### Measuring it
+
+Talk is cheap, so I measured each step, adding one fix at a time on top of the registry version.
+Same component, same design system, production build, Chrome with the CPU slowed down 4x (roughly a mid-range phone).
+I ran it on a bare page, and on a "busy" page with 200 form fields and a 1,000-row table, standing in for our real form.
+Medians of 15 page loads, first time opening the list:
+
+| | INP (bare page) | INP (busy page) | List visible (busy page) |
+|---|---|---|---|
+| Registry version | 152 ms | 184 ms | 292 ms |
+| + lazy flags | 144 ms | 168 ms | 275 ms |
+| + virtualization | 32 ms | 32 ms | 132 ms |
+| + startTransition | 24 ms | 24 ms | 132 ms |
+
+- Lazy flags: 49 kB off the initial JS, and basically nothing for INP. As promised.
+- Virtualization: INP ~5x better, and the list shows up about twice as fast. <strong>That's the fix.</strong> It costs 10 kB (gzipped) for @tanstack/react-virtual, which I'm happy to pay.
+
+One gotcha if you try this yourself: Base UI opens the combobox on <strong>pointerdown</strong>. Playwright's `click()` fires down and up at the same instant,
+so the render lands after the whole interaction is over, and every version gets a great INP score. I had to press, hold for 100 ms like a human does, and then release.
+
+### And startTransition? I was sure it would help
 
 ```tsx
 onOpenChange={nextOpen => {
@@ -291,11 +342,22 @@ onOpenChange={nextOpen => {
 }}
 ```
 
-Remember INP is interaction-to-<strong>paint</strong> — everything React does synchronously in that click handler is time the user spends staring at an unchanged screen.
-startTransition tells React the popup mount isn't urgent: paint first, render the list a beat later. The work is the same, it just stops blocking the
-pixel the user is waiting for.
+My reasoning was: INP is interaction-to-<strong>next paint</strong>. Everything React does synchronously after that click is time the browser can't paint.
+startTransition tells React the popup mount isn't urgent, so React renders it in small chunks and yields to the browser in between.
+The browser paints right after the click, and the INP number drops.
 
-### So, should you trust all those registeries?
+Look at the table again: 32 → 24 ms. Chrome reports these numbers in 8 ms buckets, so that's one bucket. Noise.
+I tried a fast 30 ms click too, same result. The transition does nothing here.
+
+So I opened a CPU profile. Only ~2 ms of the work actually ran inside the transition. About 100 ms ran in React's commit phase, which can't be interrupted, transition or not:
+- ~49 ms: TanStack Virtual measuring the scroll container in a layout effect. `getBoundingClientRect` on a page that just got a popup inserted forces the browser to lay out the whole page, right there.
+- ~36 ms: that measurement updates state inside the layout effect, and React re-renders synchronously, in the same task.
+
+startTransition can only split up <strong>rendering</strong>. The expensive part here is layout, and the synchronous re-render a layout effect kicks off. A transition can't touch either.
+
+That's the whole post in one paragraph: the fix that looked right on paper didn't do anything, and I only found out because I measured it.
+
+### So, should you trust all those registries?
 
 I'm not telling you to stop using shadcn-style registries — I opened this whole post saying I like them, and I meant it. We build our entire design system on top of
 this approach. The speed is real.
