@@ -103,7 +103,7 @@ const FlagComponent = ({ country, countryName }: BasePhoneInput.FlagProps) => {
 ```
 
 So if you want to get a really quick performance boost with basically zero effort, lazy-loading the flags module is the way to go.
-Keeping ~250 SVGs out of the initial chunk is quite an improvement. But that's a bundler-time transformation, it doesn't care whether React is involved.
+Keeping ~250 SVGs out of the initial chunk took 49 kB (gzipped) off our initial JS. But that's a bundler-time transformation, it doesn't care whether React is involved.
 
 #### But will it fix the INP issue?
 
@@ -268,7 +268,7 @@ Open the code and the culprit is sitting right there: the combobox renders <stro
 SVG flag and a calling-code lookup, and they all get mounted synchronously the moment you open the list. That's the work blocking the main thread — React building
 roughly 2,800 DOM elements before the browser is allowed to paint anything.
 
-The fix is virtualization: only render the rows you can actually see (~12 at a time), and recycle them as you scroll.
+The fix is virtualization: only render the rows you can actually see (about 19 mounted at a time, counting overscan), and recycle them as you scroll.
 Base UI's combobox supports external virtualization through a `virtualized` prop, and it plays nicely with @tanstack/react-virtual
 [Virtualized example](https://base-ui.com/react/components/combobox#virtualized)
 
@@ -308,8 +308,27 @@ const virtualizer = useVirtualizer({
 </div>
 ```
 
-So the virtualization shrank the amount of work React does. But if we really want to improve INP metrics,
-we need to tell React to move the rendering off the critical path - and that is where startTransition comes into play:
+### Measuring it
+
+Talk is cheap, so I measured each step, adding one fix at a time on top of the registry version.
+Same component, same design system, production build, Chrome with the CPU slowed down 4x (roughly a mid-range phone).
+I ran it on a bare page, and on a "busy" page with 200 form fields and a 1,000-row table, standing in for our real form.
+Medians of 15 page loads, first time opening the list:
+
+| | INP (bare page) | INP (busy page) | List visible (busy page) |
+|---|---|---|---|
+| Registry version | 152 ms | 184 ms | 292 ms |
+| + lazy flags | 144 ms | 168 ms | 275 ms |
+| + virtualization | 32 ms | 32 ms | 132 ms |
+| + startTransition | 24 ms | 24 ms | 132 ms |
+
+- Lazy flags: 49 kB off the initial JS, and basically nothing for INP. As promised.
+- Virtualization: INP ~5x better, and the list shows up about twice as fast. <strong>That's the fix.</strong> It costs 10 kB (gzipped) for @tanstack/react-virtual, which I'm happy to pay.
+
+One gotcha if you try this yourself: Base UI opens the combobox on <strong>pointerdown</strong>. Playwright's `click()` fires down and up at the same instant,
+so the render lands after the whole interaction is over, and every version gets a great INP score. I had to press, hold for 100 ms like a human does, and then release.
+
+### And startTransition? I was sure it would help
 
 ```tsx
 onOpenChange={nextOpen => {
@@ -323,16 +342,20 @@ onOpenChange={nextOpen => {
 }}
 ```
 
-Remember INP is interaction-to-<strong>next paint</strong>. Everything React does synchronously in that click handler is time the browser can't paint.
+My reasoning was: INP is interaction-to-<strong>next paint</strong>. Everything React does synchronously after that click is time the browser can't paint.
 startTransition tells React the popup mount isn't urgent, so React renders it in small chunks and yields to the browser in between.
 The browser paints right after the click, and the INP number drops.
 
-Let's be honest about what that buys you: the list doesn't show up any faster. The work is the same. What changes is that the page stays responsive while it happens.
-That's why virtualization comes first, because it actually shrinks the work. The transition makes sure whatever's left doesn't freeze the page.
+Look at the table again: 32 → 24 ms. Chrome reports these numbers in 8 ms buckets, so that's one bucket. Noise.
+I tried a fast 30 ms click too, same result. The transition does nothing here.
 
-One fun gotcha where the two halves of this post meet: updates from useSyncExternalStore are always synchronous, even inside a transition.
-If the flags chunk lands while the popup is mid-render, React throws that render away and redoes it synchronously.
-It happens at most once per page load, so I'm fine with it.
+So I opened a CPU profile. Only ~2 ms of the work actually ran inside the transition. About 100 ms ran in React's commit phase, which can't be interrupted, transition or not:
+- ~49 ms: TanStack Virtual measuring the scroll container in a layout effect. `getBoundingClientRect` on a page that just got a popup inserted forces the browser to lay out the whole page, right there.
+- ~36 ms: that measurement updates state inside the layout effect, and React re-renders synchronously, in the same task.
+
+startTransition can only split up <strong>rendering</strong>. The expensive part here is layout, and the synchronous re-render a layout effect kicks off. A transition can't touch either.
+
+That's the whole post in one paragraph: the fix that looked right on paper didn't do anything, and I only found out because I measured it.
 
 ### So, should you trust all those registries?
 
